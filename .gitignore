@@ -40,6 +40,10 @@ htmlcov/
 uploads/
 *.db
 
+# Generated Cloudinary migration reports and datasets
+/scripts/migration_cloudinary/reports/
+/pinturas_con_descripcion.jsonl
+
 # Model weights
 *.h5
 *.keras
