@@ -134,6 +134,7 @@ def test_obtener_pintura_maps_configured_database_columns(db_session):
     assert result[pintura.id].model_dump() == {
         "id": pintura.id,
         "imagen_url": pintura.url_imagen,
+        "titulo": pintura.nombre,
         "autor": "Pablo Picasso",
         "anio": 1907,
         "descripcion": "Descripción",
@@ -145,6 +146,7 @@ def test_identification_state_uses_configured_thresholds(db_session):
     pintura = PinturaIdentificada(
         id=12,
         imagen_url="https://example.com/obra.jpg",
+        titulo="Obra",
         autor="Autora",
         anio=1907,
         descripcion="Obra",
@@ -188,6 +190,7 @@ def test_identificar_endpoint_returns_public_cloudinary_data(client):
         pintura=PinturaIdentificada(
             id=12,
             imagen_url="https://res.cloudinary.com/demo/obra.jpg",
+            titulo="Obra",
             autor="Autora",
             anio=1907,
             descripcion="Obra",
@@ -206,4 +209,5 @@ def test_identificar_endpoint_returns_public_cloudinary_data(client):
 
     assert response.status_code == 200
     assert response.json()["pintura"]["imagen_url"].startswith("https://res.cloudinary.com/")
+    assert response.json()["pintura"]["titulo"] == "Obra"
     assert response.json()["pintura"]["anio"] == 1907

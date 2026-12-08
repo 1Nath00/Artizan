@@ -73,6 +73,7 @@ UMBRAL_DUDOSA: float = float(os.getenv("UMBRAL_DUDOSA", "0.60"))
 PINTURAS_TABLA: str = "pinturas"
 PINTURA_ID_COLUMNA: str = "id"
 PINTURA_URL_COLUMNA: str = "url_imagen"
+PINTURA_TITULO_COLUMNA: str = "nombre"
 PINTURA_AUTOR_COLUMNA: str = "autor"
 PINTURA_ANIO_COLUMNA: str = "año"
 PINTURA_DESCRIPCION_COLUMNA: str = "descripcion"

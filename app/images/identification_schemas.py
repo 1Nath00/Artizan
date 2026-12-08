@@ -19,6 +19,7 @@ class PinturaIdentificada(BaseModel):
 
     id: int
     imagen_url: str
+    titulo: str
     autor: str
     anio: int | None
     descripcion: str | None

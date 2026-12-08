@@ -304,6 +304,7 @@ def obtener_pinturas_por_ids(
     columns = [
         config.PINTURA_ID_COLUMNA,
         config.PINTURA_URL_COLUMNA,
+        config.PINTURA_TITULO_COLUMNA,
         config.PINTURA_AUTOR_COLUMNA,
         config.PINTURA_ANIO_COLUMNA,
         config.PINTURA_DESCRIPCION_COLUMNA,
@@ -323,6 +324,7 @@ def obtener_pinturas_por_ids(
         result[pintura_id] = PinturaIdentificada(
             id=pintura_id,
             imagen_url=str(row[config.PINTURA_URL_COLUMNA]),
+            titulo=str(row[config.PINTURA_TITULO_COLUMNA]),
             autor=str(row[config.PINTURA_AUTOR_COLUMNA]),
             anio=row[config.PINTURA_ANIO_COLUMNA],
             descripcion=row[config.PINTURA_DESCRIPCION_COLUMNA],
