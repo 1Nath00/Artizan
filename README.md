@@ -88,11 +88,15 @@ Crear un archivo `.env` en la raíz del proyecto:
 
 ```env
 SECRET_KEY=your-super-secret-key
-ACCESS_TOKEN_EXPIRE_MINUTES=30
 DATABASE_URL=sqlite:///./artizan.db
 UPLOAD_DIR=uploads
 MAX_IMAGE_SIZE_MB=10
 ```
+
+Los tokens nuevos de acceso no caducan. Los emitidos anteriormente conservan
+su fecha de expiración; inicia sesión de nuevo para obtener uno sin vencimiento.
+Un token robado puede usarse indefinidamente: protégelo y, si se compromete,
+cambia `SECRET_KEY` para invalidar todos los tokens existentes.
 
 ### Despliegue del detector YOLO en Railway
 

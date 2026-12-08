@@ -1,6 +1,12 @@
 """Tests for the auth module."""
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
+from jose import jwt
+
+from app.auth.service import create_access_token
+from app.config import ALGORITHM, SECRET_KEY
 
 
 def test_register_success(client):
@@ -53,6 +59,28 @@ def test_login_success(client, registered_user):
     data = resp.json()
     assert "access_token" in data
     assert data["token_type"] == "bearer"
+    payload = jwt.decode(data["access_token"], SECRET_KEY, algorithms=[ALGORITHM])
+    assert payload["sub"] == registered_user["email"]
+    assert "exp" not in payload
+
+
+def test_create_access_token_removes_expiration_from_input():
+    token = create_access_token({"sub": "user@example.com", "exp": 1})
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    assert "exp" not in payload
+
+
+def test_expired_existing_token_is_rejected(client, registered_user):
+    token = jwt.encode(
+        {
+            "sub": registered_user["email"],
+            "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        },
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+    resp = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 401
 
 
 def test_login_wrong_password(client, registered_user):

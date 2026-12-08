@@ -114,8 +114,6 @@ Edita el archivo `.env`:
 
 ```env
 SECRET_KEY=tu-clave-secreta-super-segura-cambiala
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
 # Comentar SQLite
 # DATABASE_URL=sqlite:///./artizan.db
 

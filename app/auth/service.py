@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from jose import JWTError, jwt
@@ -7,7 +6,7 @@ from sqlmodel import Session, select
 
 from app.auth.models import User
 from app.auth.schemas import TokenData, UserCreate
-from app.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
+from app.config import ALGORITHM, SECRET_KEY
 
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
@@ -52,8 +51,7 @@ def authenticate_user(session: Session, email: str, password: str) -> Optional[U
 
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+    to_encode.pop("exp", None)
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
