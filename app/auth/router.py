@@ -10,7 +10,6 @@ from app.auth.service import (
     create_access_token,
     create_user,
     get_user_by_email,
-    get_user_by_username,
 )
 from app.database import get_session
 from app.models.rag.service import _client
@@ -23,11 +22,6 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_data: UserCreate, session: Session = Depends(get_session)):
     logger.info(f"Attempting to register user: {user_data.username, user_data.email, 'password_hidden'}")
-    if get_user_by_username(session, user_data.username):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already registered",
-        )
     if get_user_by_email(session, user_data.email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

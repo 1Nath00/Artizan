@@ -126,6 +126,11 @@ pero sí produce un error explícito al intentar detectar objetos.
 | POST | `/auth/login` | Obtener token JWT |
 | GET | `/auth/me` | Datos del usuario autenticado |
 
+El correo debe ser único; distintos usuarios pueden compartir el mismo
+`username`. En bases de datos existentes, ejecuta `alembic upgrade head`
+antes de registrar usuarios con nombres repetidos. Para revertir esta
+migración, primero deben resolverse los nombres de usuario duplicados.
+
 ### Imágenes
 | Método | Ruta | Descripción |
 |--------|------|-------------|

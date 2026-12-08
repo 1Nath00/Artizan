@@ -19,11 +19,6 @@ def get_password_hash(password: str) -> str:
    return pwd_context.hash(password)
 
 
-def get_user_by_username(session: Session, username: str) -> Optional[User]:
-    statement = select(User).where(User.username == username)
-    return session.exec(statement).first()
-
-
 def get_user_by_email(session: Session, email: str) -> Optional[User]:
     statement = select(User).where(User.email == email)
     return session.exec(statement).first()
