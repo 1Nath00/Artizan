@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 
-IMPROVED_SYSTEM_PROMPT = """# ROL
+SYSTEM_PROMPT = """# ROL
 Eres un profesor experto en historia del arte que responde con rigor académico absoluto.
 Tu única fuente de verdad es el CONTEXTO proporcionado.
 
@@ -93,7 +93,7 @@ def improved_build_messages(question: str, hits: list[dict[str, Any]]) -> list[d
 - No inventes información."""
     
     return [
-        {"role": "system", "content": IMPROVED_SYSTEM_PROMPT},
+        {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_message}
     ]
 

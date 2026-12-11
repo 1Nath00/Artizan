@@ -36,7 +36,7 @@ def test_imports():
         print("[OK] app.models.rag.retrieval_optimizations")
         
         from app.models.rag.generation_improvements import (
-            IMPROVED_SYSTEM_PROMPT,
+            SYSTEM_PROMPT,
             improved_build_messages,
             extract_citations,
             validate_citations,

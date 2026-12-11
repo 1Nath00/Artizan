@@ -15,6 +15,7 @@ from functools import lru_cache
 from typing import Any
 
 from app import config
+from app.models.rag.generation_improvements import SYSTEM_PROMPT
 
 EXTS = (".txt", ".json", ".jsonl")
 COLLECTION_NAME = "arte"
@@ -56,6 +57,7 @@ La respuesta debe permitir comprender:
 - Los DATOS DE LA IMAGEN son la única fuente autorizada para describir observaciones visuales particulares de la obra.
 - El estilo y su confianza son resultados de clasificación, no hechos históricos comprobados.
 - Nunca utilices conocimientos externos para completar información histórica o artística que no esté presente en el CONTEXTO.
+- No uses los datos visuales para completar información histórica ausente.
 
 # USO DE LOS DATOS DE LA IMAGEN
 
