@@ -1,4 +1,4 @@
-"""Use categoria_id as the painting category reference.
+"""Usa categoria_id como referencia principal de categoría.
 
 Revision ID: d1f6a8c9b2e4
 Revises: c629b20755b2

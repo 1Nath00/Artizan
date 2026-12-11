@@ -1,8 +1,4 @@
-"""
-NLP text generator using a pre-trained GPT-2 model via Hugging Face Transformers.
-
-The model is loaded lazily on first use and cached for subsequent requests.
-"""
+"""Generación de texto con GPT-2 mediante Transformers."""
 
 from __future__ import annotations
 
@@ -15,14 +11,14 @@ MAX_NEW_TOKENS = 200
 
 @lru_cache(maxsize=1)
 def _load_pipeline():
-    """Load and cache the text-generation pipeline."""
+    """Carga y reutiliza el modelo de generación."""
     from transformers import pipeline
 
     return pipeline(
         "text-generation",
         model=DEFAULT_MODEL,
         tokenizer=DEFAULT_MODEL,
-        device=-1,  # CPU; set to 0 for GPU
+        device=-1,
     )
 
 
@@ -34,20 +30,7 @@ def generate_text(
     top_p: float = 0.95,
     do_sample: bool = True,
 ) -> list[dict[str, Any]]:
-    """
-    Generate text continuations for a given prompt using GPT-2.
-
-    Args:
-        prompt: The text prompt to continue.
-        max_new_tokens: Maximum number of new tokens to generate.
-        num_return_sequences: Number of independent text samples to generate.
-        temperature: Sampling temperature (higher = more random).
-        top_p: Nucleus sampling probability threshold.
-        do_sample: Whether to use sampling (True) or greedy decoding (False).
-
-    Returns:
-        List of dicts with 'generated_text' key.
-    """
+    """Genera continuaciones del texto indicado con GPT-2."""
     if max_new_tokens > MAX_NEW_TOKENS:
         max_new_tokens = MAX_NEW_TOKENS
 

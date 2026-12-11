@@ -13,13 +13,12 @@ from __future__ import annotations
 import sys
 import os
 
-# Fix encoding for Windows
 if sys.platform == "win32":
     os.environ["PYTHONIOENCODING"] = "utf-8"
 
 
 def test_imports():
-    """Test that all imports work correctly."""
+    """Comprueba que los módulos se importan correctamente."""
     print("\n" + "=" * 80)
     print("PRUEBA 1: IMPORTS")
     print("=" * 80)
@@ -37,7 +36,7 @@ def test_imports():
         print("[OK] app.models.rag.retrieval_optimizations")
         
         from app.models.rag.generation_improvements import (
-            IMPROVED_SYSTEM_PROMPT,
+            SYSTEM_PROMPT,
             improved_build_messages,
             extract_citations,
             validate_citations,
@@ -61,7 +60,7 @@ def test_imports():
 
 
 def test_deduplication():
-    """Test deduplication function."""
+    """Comprueba la deduplicación de fragmentos."""
     print("\n" + "=" * 80)
     print("PRUEBA 2: DEDUPLICACION")
     print("=" * 80)
@@ -69,18 +68,15 @@ def test_deduplication():
     try:
         from app.models.rag.retrieval_optimizations import deduplicate_hits, similarity_score
         
-        # Create test data
         hits = [
             {"text": "El cubismo es un movimiento artistico", "filename": "doc1.txt", "chunk": 1},
             {"text": "El cubismo fue un movimiento artistico", "filename": "doc1.txt", "chunk": 2},
             {"text": "Totalmente diferente texto aqui", "filename": "doc2.txt", "chunk": 1},
         ]
         
-        # Test similarity
         sim = similarity_score(hits[0]["text"], hits[1]["text"])
         print(f"Similitud entre chunks 0-1: {sim:.3f} (esperado: ~0.85+)")
         
-        # Test deduplication
         dedup = deduplicate_hits(hits, similarity_threshold=0.7)
         print(f"Hits originales: {len(hits)}, despues dedup: {len(dedup)}")
         
@@ -99,7 +95,7 @@ def test_deduplication():
 
 
 def test_citations():
-    """Test citation extraction and validation."""
+    """Comprueba la extracción y validación de citas."""
     print("\n" + "=" * 80)
     print("PRUEBA 3: VALIDACION DE CITAS")
     print("=" * 80)
@@ -107,14 +103,12 @@ def test_citations():
     try:
         from app.models.rag.generation_improvements import extract_citations, validate_citations
         
-        # Test citation extraction
         answer = "El cubismo surgio en Paris [1]. Fue iniciado por Picasso y Braque [2]. El movimiento [3] cambio el arte [1]."
         
         citations = extract_citations(answer)
         print(f"Citas encontradas: {citations}")
         print(f"Citas unicas: {set(citations)}")
         
-        # Test validation
         stats = validate_citations(answer, num_fragments=3)
         print(f"Estadisticas de citas:")
         print(f"  - Total: {stats['total_citations']}")
@@ -138,7 +132,7 @@ def test_citations():
 
 
 def test_response_stats():
-    """Test response statistics calculation."""
+    """Comprueba las estadísticas de una respuesta."""
     print("\n" + "=" * 80)
     print("PRUEBA 4: ESTADISTICAS DE RESPUESTA")
     print("=" * 80)
@@ -170,7 +164,7 @@ def test_response_stats():
 
 
 def test_service_compatibility():
-    """Test that service.py changes don't break existing functionality."""
+    """Comprueba la compatibilidad del servicio RAG."""
     print("\n" + "=" * 80)
     print("PRUEBA 5: COMPATIBILIDAD DE SERVICE")
     print("=" * 80)
@@ -179,7 +173,6 @@ def test_service_compatibility():
         from app.models.rag import service
         from app import config
         
-        # Check that functions exist
         assert hasattr(service, 'retrieve'), "retrieve() function missing"
         print("[OK] retrieve() exists")
         
@@ -189,14 +182,12 @@ def test_service_compatibility():
         assert hasattr(service, 'ask'), "ask() function missing"
         print("[OK] ask() exists")
         
-        # Check new functions
         assert hasattr(service, 'retrieve_multiple_k'), "retrieve_multiple_k() function missing"
         print("[OK] retrieve_multiple_k() exists (new)")
         
         assert hasattr(service, 'analyze_retrieval'), "analyze_retrieval() function missing"
         print("[OK] analyze_retrieval() exists (new)")
         
-        # Check SYSTEM_PROMPT is defined
         assert hasattr(service, 'SYSTEM_PROMPT'), "SYSTEM_PROMPT not defined"
         assert len(service.SYSTEM_PROMPT) > 0, "SYSTEM_PROMPT is empty"
         print("[OK] SYSTEM_PROMPT defined and updated")
@@ -215,7 +206,7 @@ def test_service_compatibility():
 
 
 def main():
-    """Run all validation tests."""
+    """Ejecuta todas las validaciones."""
     print("\n" + "=" * 80)
     print("VALIDACION DEL SISTEMA RAG MEJORADO")
     print("=" * 80)
@@ -236,7 +227,6 @@ def main():
             print(f"\n[ERROR] Error fatal en {name}: {exc}")
             results[name] = False
     
-    # Summary
     print("\n" + "=" * 80)
     print("RESUMEN DE VALIDACION")
     print("=" * 80)

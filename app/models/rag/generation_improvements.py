@@ -13,8 +13,7 @@ import re
 from typing import Any
 
 
-# Prompt mejorado para generación rigurosa
-IMPROVED_SYSTEM_PROMPT = """# ROL
+SYSTEM_PROMPT = """# ROL
 Eres un profesor experto en historia del arte que responde con rigor académico absoluto.
 Tu única fuente de verdad es el CONTEXTO proporcionado.
 
@@ -63,7 +62,6 @@ def improved_build_messages(question: str, hits: list[dict[str, Any]]) -> list[d
     4. Limita el contexto a fragmentos más relevantes
     """
     
-    # Agrupar fragmentos por documento
     by_document: dict[str, list[tuple[int, str]]] = {}
     for i, hit in enumerate(hits, 1):
         filename = hit.get("filename", "desconocido")
@@ -72,7 +70,6 @@ def improved_build_messages(question: str, hits: list[dict[str, Any]]) -> list[d
             by_document[filename] = []
         by_document[filename].append((i, text))
     
-    # Construir contexto agrupado
     context_parts = []
     for filename, fragments in by_document.items():
         doc_header = f"**Documento: {filename}**"
@@ -96,18 +93,13 @@ def improved_build_messages(question: str, hits: list[dict[str, Any]]) -> list[d
 - No inventes información."""
     
     return [
-        {"role": "system", "content": IMPROVED_SYSTEM_PROMPT},
+        {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_message}
     ]
 
 
 def extract_citations(text: str) -> list[int]:
-    """
-    Extrae los números de citas [1], [2], etc. de una respuesta.
-    
-    Returns:
-        Lista de números de citas encontrados (en orden de aparición)
-    """
+    """Extrae los identificadores de cita en orden de aparición."""
     citations = []
     for match in re.finditer(r"\[(\d+)\]", text):
         citations.append(int(match.group(1)))
@@ -115,17 +107,7 @@ def extract_citations(text: str) -> list[int]:
 
 
 def validate_citations(answer: str, num_fragments: int) -> dict[str, Any]:
-    """
-    Valida las citas en una respuesta.
-    
-    Retorna:
-        - total_citations: Número de citas (incluyendo repetidas)
-        - unique_citations: Número de fragmentos únicos citados
-        - valid_citations: Citas que están dentro del rango correcto
-        - invalid_citations: Citas fuera del rango [1, num_fragments]
-        - missing_fragments: Fragmentos disponibles no citados
-        - coverage: Porcentaje de fragmentos utilizados
-    """
+    """Valida los identificadores citados y calcula su cobertura."""
     citations = extract_citations(answer)
     valid_citations = [c for c in citations if 1 <= c <= num_fragments]
     invalid_citations = [c for c in citations if c < 1 or c > num_fragments]
@@ -147,21 +129,10 @@ def validate_citations(answer: str, num_fragments: int) -> dict[str, Any]:
 
 
 def detect_hallucinations(answer: str, context: str) -> dict[str, Any]:
-    """
-    Detecta posibles alucinaciones (afirmaciones no respaldadas por contexto).
-    
-    Estrategia:
-    1. Busca nombres, fechas, números específicos
-    2. Verifica que aparezcan en el contexto
-    3. Retorna evidencia de lo encontrado y no encontrado
-    """
-    
-    # Extraer potenciales entidades nombradas (años, nombres, etc.)
-    # Esto es heurístico; un modelo real usaría NER
-    
+    """Detecta entidades específicas que no aparecen en el contexto."""
     suspicious_patterns = {
         "years": re.findall(r"\b(1[0-9]{3}|2[0-9]{3})\b", answer),
-        "proper_nouns": re.findall(r"\b([A-Z][a-z]+ [A-Z][a-z]+)\b", answer),  # Nombres
+        "proper_nouns": re.findall(r"\b([A-Z][a-z]+ [A-Z][a-z]+)\b", answer),
     }
     
     grounded = {}
@@ -186,9 +157,7 @@ def detect_hallucinations(answer: str, context: str) -> dict[str, Any]:
 
 
 def count_response_stats(answer: str) -> dict[str, int]:
-    """
-    Calcula estadísticas de la respuesta.
-    """
+    """Calcula estadísticas básicas de la respuesta."""
     words = answer.split()
     sentences = re.split(r"[.!?]+", answer)
     sentences = [s.strip() for s in sentences if s.strip()]

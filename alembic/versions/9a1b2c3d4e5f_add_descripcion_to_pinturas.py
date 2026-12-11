@@ -1,4 +1,4 @@
-"""Add descripcion to pinturas.
+"""Agrega la descripción a las pinturas.
 
 Revision ID: 9a1b2c3d4e5f
 Revises: c43559ff813c

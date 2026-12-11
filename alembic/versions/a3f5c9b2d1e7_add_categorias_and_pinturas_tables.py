@@ -1,4 +1,4 @@
-"""add categorias and pinturas tables
+"""Agrega las tablas de categorías y pinturas.
 
 Revision ID: a3f5c9b2d1e7
 Revises: 5f0f7ae9f142
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 import sqlmodel
 
 
-# revision identifiers, used by Alembic.
+
 revision: str = "a3f5c9b2d1e7"
 down_revision: Union[str, Sequence[str], None] = "5f0f7ae9f142"
 branch_labels: Union[str, Sequence[str], None] = None
@@ -21,7 +21,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """Aplica la migración."""
     op.create_table(
         "categorias",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -55,7 +55,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """Revierte la migración."""
     op.drop_table("pinturas")
     op.drop_index(op.f("ix_categorias_slug"), table_name="categorias")
     op.drop_table("categorias")

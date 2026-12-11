@@ -15,7 +15,7 @@ from app.models.rag import service, evaluation
 
 
 def test_k_values():
-    """Test retrieval with multiple K values."""
+    """Prueba la recuperación con varios valores de K."""
     
     k_values = [1, 3, 5, 8, 10, 12, 15, 20]
     test_questions = [
@@ -66,7 +66,6 @@ def test_k_values():
                     "error": str(exc)
                 })
     
-    # Write results to CSV
     if results and "error" not in results[0]:
         with output_file.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=results[0].keys())
@@ -78,7 +77,7 @@ def test_k_values():
 
 
 def test_deduplication():
-    """Test the effect of deduplication."""
+    """Compara la recuperación con y sin deduplicación."""
     
     test_questions = [
         "¿Qué es el cubismo?",
@@ -124,7 +123,7 @@ def test_deduplication():
 
 
 def test_generation_quality():
-    """Test generation quality with improved prompt."""
+    """Comprueba métricas básicas de calidad de generación."""
     
     test_cases = [
         {
@@ -159,12 +158,10 @@ def test_generation_quality():
             answer = result["answer"]
             sources_count = len(result["sources"])
             
-            # Extract citations
             from app.models.rag.generation_improvements import extract_citations, validate_citations
             citations = extract_citations(answer)
             citation_stats = validate_citations(answer, sources_count)
             
-            # Count response stats
             words = len(answer.split())
             sentences = len([s for s in answer.split(".") if s.strip()])
             

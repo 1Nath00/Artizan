@@ -49,10 +49,7 @@ async def classify(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_active_user),
 ):
-    """
-    Upload an image and receive the top-k classification predictions using
-    a pre-trained ResNet-50 CNN.
-    """
+    """Clasifica una imagen con las predicciones principales del modelo CNN."""
     content_type = file.content_type or ""
     if not content_type.startswith("image/"):
         raise HTTPException(
@@ -75,7 +72,6 @@ async def classify(
             detail="Could not process image.",
         ) from exc
 
-    # Subir a Cloudinary; si no está configurado o falla, se guarda localmente
     ext = (file.filename or "image.jpg").rsplit(".", 1)[-1].lower()
     UPLOADS_DIR.mkdir(exist_ok=True)
     unique_name = f"{uuid.uuid4().hex}.{ext}"
@@ -93,14 +89,13 @@ async def classify(
                 resource_type="image",
             )
             imagen_url = result["secure_url"]
-            file_path.unlink(missing_ok=True)  # ya no se necesita la copia local
+            file_path.unlink(missing_ok=True)
         except Exception:
             logger.exception("Cloudinary upload failed, falling back to local path")
     else:
         logger.warning("CLOUDINARY_CLOUD_NAME is not set, skipping Cloudinary upload")
 
-    # Categoría y confianza del MISMO resultado top-1; si la etiqueta no
-    # mapea a una categoría existente, ambos quedan en None.
+    # La categoría y la confianza deben proceder de la misma predicción.
     top_prediction = results[0] if results else None
     categoria_id = (
         resolve_categoria_id_for_label(session, top_prediction["label"]) if top_prediction else None

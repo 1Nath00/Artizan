@@ -8,7 +8,6 @@ from app.categorias.models import Categoria
 
 logger = logging.getLogger(__name__)
 
-# Etiquetas devueltas por el CNN -> slug de la categoría en BD.
 CNN_LABEL_TO_SLUG = {
     "barroco": "barroco",
     "cubismo": "cubismo",
@@ -25,7 +24,7 @@ DEFAULT_CATEGORIES = (
 
 
 def seed_missing_categories(session: Session) -> None:
-    """Create the required dataset categories without changing existing rows."""
+    """Crea las categorías requeridas sin modificar las existentes."""
     added_categories = False
 
     for nombre, slug in DEFAULT_CATEGORIES:

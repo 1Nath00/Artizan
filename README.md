@@ -1,249 +1,316 @@
 # Artizan
 
-API REST construida con **FastAPI** para el proyecto de trabajo de grado *Artizan*.
+API de FastAPI para gestionar usuarios, imágenes y pinturas; clasificar y detectar
+contenido visual; identificar obras mediante similitud de embeddings; y consultar
+documentos de historia del arte con RAG.
 
-## Características
+## Funcionalidades
 
-| Módulo | Descripción |
-|---|---|
-| **Auth** | Registro, login y protección de rutas con JWT (Bearer Token) |
-| **Imágenes** | Subir, listar, obtener y eliminar imágenes |
-| **CNN** | Clasificación de imágenes con ResNet-50 pre-entrenado en ImageNet |
-| **NLP** | Generación de texto con GPT-2 (Hugging Face Transformers) |
+- Registro, inicio de sesión y autenticación JWT.
+- Carga de imágenes en Cloudinary, con respaldo local cuando no está configurado.
+- Clasificación de estilos artísticos con un modelo Keras.
+- Detección de objetos con YOLO.
+- Análisis conjunto de clasificación y detección.
+- Identificación visual de pinturas mediante DINOv2 y ChromaDB.
+- Consulta, búsqueda y filtrado de pinturas por categoría.
+- Indexación de documentos de texto y respuestas RAG con Ollama.
+- Citas a los documentos utilizados en cada respuesta RAG.
+- Evaluación de respuestas, recuperación y conjunto de referencia del RAG.
+- Descripciones educativas de imágenes mediante Groq, basadas en el contexto RAG
+  y en las detecciones visuales.
+- Migración de Alembic y utilidades para importar el dataset y poblar PostgreSQL.
 
----
+## Requisitos
 
-## Estructura del proyecto
-
-```
-Artizan/
-├── app/
-│   ├── main.py            # Punto de entrada de FastAPI
-│   ├── config.py          # Configuración / variables de entorno
-│   ├── database.py        # Motor SQLAlchemy y sesión de BD
-│   ├── auth/
-│   │   ├── models.py      # Modelo ORM de Usuario
-│   │   ├── schemas.py     # Schemas Pydantic (request/response)
-│   │   ├── service.py     # Lógica de negocio y JWT
-│   │   ├── dependencies.py# Dependencias FastAPI (usuario actual)
-│   │   └── router.py      # Rutas /auth
-│   ├── images/
-│   │   ├── schemas.py     # Schemas de imagen
-│   │   ├── service.py     # Guardado / gestión de archivos
-│   │   └── router.py      # Rutas /images
-│   └── models/
-│       ├── cnn/
-│       │   ├── model.py   # Clasificador ResNet-50
-│       │   └── router.py  # Ruta /models/cnn/classify
-│       └── nlp/
-│           ├── model.py   # Generador GPT-2
-│           └── router.py  # Ruta /models/nlp/generate
-├── tests/
-│   ├── conftest.py        # Fixtures compartidos (BD en memoria, cliente)
-│   ├── test_auth.py
-│   ├── test_images.py
-│   ├── test_cnn.py
-│   └── test_nlp.py
-├── requirements.txt
-└── .gitignore
-```
-
----
+- Python 3.10 o posterior.
+- PostgreSQL.
+- Ollama para las respuestas RAG.
+- Cloudinary opcional para almacenar imágenes en la nube.
+- Groq para generar descripciones de imágenes.
+- Modelo Keras en `app/models/cnn/modelo_pinturas_gridsearch.keras`, o acceso a un
+  bucket S3 compatible con Railway.
+- Modelo YOLO en `yolo11n.pt` o una ruta configurada mediante `YOLO_MODEL_PATH`.
 
 ## Instalación
 
-### Requisitos previos
-- Python 3.10+
-- (Opcional) GPU con CUDA para acelerar CNN y NLP
-
-### Pasos
-
-```bash
-# 1. Clonar el repositorio
-git clone https://github.com/1Nath00/Artizan.git
-cd Artizan
-
-# 2. Crear entorno virtual
+```powershell
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
-# 3. Instalar dependencias
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# 4. Configurar variables de entorno
-cp .env.example .env        # editar con tus valores
-
-# 5. Ejecutar el servidor
-uvicorn app.main:app --reload
 ```
 
-La API quedará disponible en `http://localhost:8000`.  
-Documentación interactiva: `http://localhost:8000/docs`
+Copia las variables necesarias a un archivo `.env` y adapta sus valores.
 
----
-
-## Variables de entorno
-
-Crear un archivo `.env` en la raíz del proyecto:
+### Aplicación y base de datos
 
 ```env
-SECRET_KEY=your-super-secret-key
-DATABASE_URL=sqlite:///./artizan.db
-UPLOAD_DIR=uploads
+SECRET_KEY=cambia-esta-clave
+DATABASE_URL=postgresql://usuario:contraseña@localhost:5432/artizan_db
+ALLOWED_ORIGINS=http://localhost:3000
 MAX_IMAGE_SIZE_MB=10
 ```
 
-Los tokens nuevos de acceso no caducan. Los emitidos anteriormente conservan
-su fecha de expiración; inicia sesión de nuevo para obtener uno sin vencimiento.
-Un token robado puede usarse indefinidamente: protégelo y, si se compromete,
-cambia `SECRET_KEY` para invalidar todos los tokens existentes.
+| Variable | Descripción | Valor predeterminado |
+| --- | --- | --- |
+| `SECRET_KEY` | Clave para firmar tokens JWT. Debe cambiarse en producción. | `change-this-secret-key-in-production` |
+| `DATABASE_URL` | URL SQLAlchemy de PostgreSQL o del motor elegido. | `sqlite:///./artizan.db` |
+| `ALLOWED_ORIGINS` | Orígenes CORS separados por comas. | `*` |
+| `MAX_IMAGE_SIZE_MB` | Tamaño máximo permitido para imágenes. | `10` |
 
-### Despliegue del detector YOLO en Railway
+Aplica las migraciones:
 
-El archivo `yolo11n.pt` debe formar parte del despliegue; por defecto se busca
-en la raíz del proyecto usando una ruta absoluta. El archivo está permitido
-explícitamente en `.gitignore`, por lo que debe agregarse al commit:
-
-```bash
-git add yolo11n.pt
-git commit -m "Include YOLO model weights"
-git push
+```powershell
+alembic upgrade head
 ```
 
-Si los pesos se almacenan fuera del repositorio, configure `YOLO_MODEL_PATH`
-con la ruta absoluta dentro del contenedor. El modelo se carga bajo demanda una
-sola vez, por lo que una ausencia o ruta incorrecta no impide arrancar la API,
-pero sí produce un error explícito al intentar detectar objetos.
+### Cloudinary
 
----
+Cloudinary es opcional para las imágenes de usuarios y para el endpoint de
+clasificación. Sin `CLOUDINARY_CLOUD_NAME`, la API guarda la imagen localmente.
+La migración de pinturas sí requiere las tres credenciales.
 
-## Endpoints principales
+```env
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
 
-### Auth
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| POST | `/auth/register` | Registrar un nuevo usuario |
-| POST | `/auth/login` | Obtener token JWT |
-| GET | `/auth/me` | Datos del usuario autenticado |
+### RAG textual
 
-El correo debe ser único; distintos usuarios pueden compartir el mismo
-`username`. En bases de datos existentes, ejecuta `alembic upgrade head`
-antes de registrar usuarios con nombres repetidos. Para revertir esta
-migración, primero deben resolverse los nombres de usuario duplicados.
+```env
+RAG_DATA_DIR=rag_data
+CHROMA_PATH=rag_db
+RAG_EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+RAG_LLM_MODEL=llama3.2
+RAG_CHUNK_SIZE=1000
+RAG_CHUNK_OVERLAP=200
+RAG_TOP_K=10
+RAG_TEMPERATURE=0.2
+RAG_NUM_CTX=4096
+RAG_JUDGE_MODEL=llama3.2
+RAG_MIN_MENTIONS=20
+OLLAMA_HOST=http://localhost:11434
+```
+
+| Variable | Uso |
+| --- | --- |
+| `RAG_DATA_DIR` | Directorio con documentos `.txt`, `.json` y `.jsonl`. |
+| `CHROMA_PATH` | ChromaDB compartido por el índice textual y visual. |
+| `RAG_EMBEDDING_MODEL` | Modelo Sentence Transformers para embeddings. |
+| `RAG_LLM_MODEL` | Modelo de Ollama que genera respuestas. |
+| `RAG_CHUNK_SIZE` | Tamaño objetivo de cada fragmento. |
+| `RAG_CHUNK_OVERLAP` | Solapamiento entre fragmentos. |
+| `RAG_TOP_K` | Cantidad predeterminada de fragmentos recuperados. |
+| `RAG_TEMPERATURE` | Temperatura de generación de Ollama y Groq. |
+| `RAG_NUM_CTX` | Ventana de contexto solicitada a Ollama. |
+| `RAG_JUDGE_MODEL` | Modelo usado por la evaluación con juez LLM. |
+| `RAG_MIN_MENTIONS` | Menciones mínimas usadas para identificar documentos relevantes. |
+| `OLLAMA_HOST` | URL del servidor Ollama. |
+
+### Descripciones de imágenes
+
+```env
+GROQ_API_KEY=
+GROQ_IMAGE_DESCRIPTION_MODEL=qwen/qwen3.8-27b
+```
+
+Si `GROQ_API_KEY` no existe, los endpoints que solicitan una descripción RAG
+con Groq no pueden generarla.
+
+### Búsqueda visual
+
+```env
+CATEGORIA_IDS_INDEXAR=
+NOMBRE_COLECCION_IMAGENES=pinturas_imagenes_dino
+MODELO_EMBEDDINGS_IMAGEN=facebook/dinov2-small
+MODELO_SOLO_LOCAL=true
+TORCH_NUM_THREADS=
+UMBRAL_ENCONTRADA=0.80
+UMBRAL_DUDOSA=0.60
+```
+
+- `CATEGORIA_IDS_INDEXAR`: identificadores PostgreSQL separados por comas.
+  Si queda vacío, el servicio visual no se inicializa.
+- `NOMBRE_COLECCION_IMAGENES`: colección ChromaDB del índice visual.
+- `MODELO_EMBEDDINGS_IMAGEN`: modelo DINOv2 de Hugging Face.
+- `MODELO_SOLO_LOCAL`: impide descargas desde Hugging Face cuando es `true`.
+- `TORCH_NUM_THREADS`: límite opcional de hilos de PyTorch.
+- `UMBRAL_ENCONTRADA`: similitud mínima para clasificar como `encontrada`.
+- `UMBRAL_DUDOSA`: similitud mínima para clasificar como `dudosa`.
+
+### Modelos Keras y YOLO
+
+Para Keras local:
+
+```env
+MODEL_STORAGE=local
+YOLO_MODEL_PATH=yolo11n.pt
+```
+
+Para descargar el modelo Keras desde un bucket S3 compatible con Railway:
+
+```env
+MODEL_STORAGE=railway
+BUCKET=
+ACCESS_KEY_ID=
+SECRET_ACCESS_KEY=
+ENDPOINT=
+REGION=
+MODEL_KEY=
+```
+
+Las seis variables del bucket son obligatorias únicamente cuando
+`MODEL_STORAGE=railway`. `YOLO_MODEL_PATH` es opcional; si no se define, se usa
+`yolo11n.pt` en la raíz.
+
+### Diagnóstico RAG
+
+El script `diagnostico_rag.py` admite una variable adicional:
+
+```env
+DIAGNOSTIC_JUDGE_MODEL=qwen2.5:7b
+```
+
+Esta variable solo afecta a ese script, no al servicio HTTP.
+
+## Ejecución
+
+Inicia Ollama si utilizarás RAG:
+
+```powershell
+ollama serve
+ollama pull llama3.2
+```
+
+Inicia la API:
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+- API: `http://localhost:8000`
+- Documentación Swagger: `http://localhost:8000/docs`
+- Estado básico: `GET /health`
+
+## Endpoints
+
+Salvo registro, inicio de sesión y la identificación visual, los endpoints de
+usuarios, imágenes y modelos requieren `Authorization: Bearer <token>`.
+
+### Estado
+
+- `GET /`
+- `GET /health`
+
+### Autenticación
+
+- `POST /auth/register`
+- `POST /auth/login`
+- `GET /auth/me`
+- `GET /auth/debug/chroma`
 
 ### Imágenes
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| POST | `/images/upload` | Subir una imagen |
-| POST | `/images/analyze` | Subir imagen y ejecutar clasificación y detección |
-| GET | `/images/` | Listar imágenes propias |
-| GET | `/images/{id}` | Obtener metadata de una imagen |
-| POST | `/images/{id}/description` | Generar y guardar la descripción RAG de una imagen |
-| GET | `/images/{id}/file` | Descargar el archivo de imagen |
-| DELETE | `/images/{id}` | Eliminar una imagen |
+
+- `POST /images/upload`
+- `POST /images/analyze`
+- `GET /images/`
+- `GET /images/{image_id}`
+- `GET /images/{image_id}/file`
+- `POST /images/{image_id}/detect`
+- `POST /images/{image_id}/description`
+- `DELETE /images/{image_id}`
+
+### Identificación visual
+
+- `POST /identificar`
 
 ### Pinturas
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/pinturas/` | Listar pinturas, con filtros opcionales por ID de categoría y nombre de autor |
-| GET | `/pinturas/search?q=texto` | Buscar pinturas por nombre, autor o categoría |
-| GET | `/pinturas/categoria/{slug}` | Listar pinturas de una categoría identificada por su slug |
-| GET | `/pinturas/{id}` | Obtener una pintura por ID |
 
-### CNN – Clasificación de imágenes
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| POST | `/models/cnn/classify` | Clasificar imagen (ResNet-50 / ImageNet) |
+- `GET /pinturas/`
+- `GET /pinturas/search?q=texto`
+- `GET /pinturas/categoria/{slug}`
+- `GET /pinturas/{pintura_id}`
 
-Parámetros: `top_k` (entero, 1-100) — número de predicciones a devolver.
+### Modelos
 
-### NLP – Generación de texto
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| POST | `/models/nlp/generate` | Generar texto con GPT-2 |
+- `POST /models/cnn/classify`
+- `POST /models/nlp/generate`
 
-Cuerpo JSON:
-```json
-{
-  "prompt": "Había una vez",
-  "max_new_tokens": 100,
-  "num_return_sequences": 1,
-  "temperature": 0.9,
-  "top_p": 0.95,
-  "do_sample": true
-}
+### RAG
+
+- `POST /models/rag/ask`
+- `POST /models/rag/evaluate/answer`
+- `GET /models/rag/evaluate/retrieval`
+- `GET /models/rag/evaluate/gold`
+- `GET /models/rag/status`
+- `POST /models/rag/index`
+- `POST /models/rag/documents`
+
+La especificación de `/docs` describe los parámetros y esquemas de respuesta.
+
+## Indexación textual
+
+Para reconstruir el índice desde `RAG_DATA_DIR`:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/models/rag/index -Headers @{ Authorization = "Bearer <token>" }
 ```
 
----
+También se puede validar el índice con:
+
+```powershell
+python validate_rag_index.py
+```
+
+## Indexación visual
+
+Configura primero `CATEGORIA_IDS_INDEXAR`. Para indexar:
+
+```powershell
+python -m scripts.indexar_imagenes
+```
+
+Para recrear solo la colección visual:
+
+```powershell
+python -m scripts.indexar_imagenes --reset --yes
+```
+
+El script admite `--batch-size`, `--workers` y `--failed-file`.
+
+## Dataset y migración
+
+La importación segura mediante Cloudinary y PostgreSQL se documenta en
+[scripts/migration_cloudinary/README.md](scripts/migration_cloudinary/README.md).
+
+También existe un importador directo:
+
+```powershell
+python -m scripts.seed_pinturas --dry-run
+```
+
+Después de validar:
+
+```powershell
+python -m scripts.seed_pinturas
+```
+
+## Evaluación y diagnóstico
+
+```powershell
+python diagnostico_rag.py
+python diagnostico_rag_mejorado.py
+python analizar_chunking.py
+python validar_rag_mejorado.py
+```
+
+Los scripts generan o leen artefactos de diagnóstico locales según la operación.
 
 ## Pruebas
 
-```bash
-pytest tests/ -v
-```
-
----
-
-## Importar las pinturas pendientes
-
-El importador procesa exclusivamente `dataset/Impressionism`, `dataset/Expressionism`
-y `dataset/Pop_Art`. Requiere el esquema migrado (`alembic upgrade head`), las
-categorías `impresionismo`, `expresionismo` y `pop-art`, y las variables
-`DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y
-`CLOUDINARY_API_SECRET`. No crea tablas ni categorías.
-
-Desde la raíz, en PowerShell:
-
 ```powershell
-# Solo lectura: valida carpetas, categorías, nombres y conflictos.
-.\.venv\Scripts\python.exe scripts\seed_pinturas.py --dry-run
-
-# Carga real: consume cuota de Cloudinary.
-.\.venv\Scripts\python.exe scripts\seed_pinturas.py
-
-# QA: comprueba registros, metadatos y acceso HTTP a cada imagen, sin escribir.
-.\.venv\Scripts\python.exe scripts\seed_pinturas.py --verify-only
+pytest tests/ -q
 ```
 
-El dataset real usa `autor_nombre-pintura[-año].jpg`; se reconocen sufijos de
-duplicado como `-1900(2)-1`. Los archivos sin año se reportan como `SIN_ANIO`
-y se guardan con año `NULL`, sin inventar fechas. También se admite
-`nombrePintura-autor-año` cuando tiene exactamente tres partes; sin separador
-entre autor y título, nombres con más partes son ambiguos y se rechazan.
-
-`filename_original` sigue siendo único globalmente. Se conservan todos los
-registros existentes, incluidos Barroco y Cubismo. Una coincidencia con otra
-categoría se reporta sin modificarla. Si un nombre nuevo aparece en varias
-carpetas pendientes, se omiten **todas** sus copias como ambiguas. Por esta
-decisión, las copias conflictivas no se consideran cargables automáticamente.
-
-Cada carga usa un identificador estable en Cloudinary y `overwrite=False`.
-Antes de guardar se comprueba que la URL HTTPS responda correctamente con una
-imagen no vacía y cuyo SHA-256 coincida con el archivo local; tras guardar se
-relee el registro. Esta verificación descarga la imagen y consume transferencia.
-Las reejecuciones verifican
-los registros existentes sin duplicarlos ni cambiar metadatos. Ejecutar una sola
-instancia del importador a la vez.
-
-Ante un error individual, se informa el archivo y se continúa. Si falla el
-guardado, se intenta retirar únicamente una imagen cuya creación por ese intento
-se confirme mediante su contexto de Cloudinary; nunca se elimina una imagen
-preexistente. Si la escritura pudo haberse confirmado, se consulta antes de
-eliminar. Fallos de recuperación o respuestas de red perdidas requieren revisión:
-Cloudinary y la base de datos no comparten una transacción atómica. Los recursos
-conservados pueden recuperarse al reejecutar gracias al identificador estable.
-
-El resumen informa creadas, existentes, pendientes válidas (simulación),
-verificadas, sin año y errores. El código de salida es `1` si hubo errores,
-incluidos nombres inválidos, conflictos o registros faltantes en verificación.
-Las URLs deben ser accesibles con los permisos de entrega configurados; no se
-cambian permisos para sortear errores.
-
----
-
-## Notas sobre los modelos de IA
-
-- **CNN (ResNet-50)**: Los pesos se descargan automáticamente de PyTorch Hub la primera vez que se llama al endpoint `/models/cnn/classify`. Requiere `torch` y `torchvision`.
-- **NLP (GPT-2)**: El modelo se descarga de Hugging Face la primera vez que se llama a `/models/nlp/generate`. Requiere `transformers`.
-
-Ambos modelos se cargan de forma *lazy* (solo cuando se usan) y se cachean en memoria para las peticiones siguientes.
+Para más detalles sobre PostgreSQL, consulta
+[POSTGRESQL_SETUP.md](POSTGRESQL_SETUP.md).

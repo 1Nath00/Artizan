@@ -164,7 +164,6 @@ def _persist_image(
     file_path = UPLOADS_DIR / unique_name
     file_path.write_bytes(content)
 
-    # Subir a Cloudinary
     cloudinary_url = str(file_path)
     if CLOUDINARY_CLOUD_NAME:
         try:
@@ -175,7 +174,7 @@ def _persist_image(
                 resource_type="image",
             )
             cloudinary_url = result["secure_url"]
-            file_path.unlink(missing_ok=True)  # ya no se necesita la copia local
+            file_path.unlink(missing_ok=True)
         except Exception:
             logger.exception("Cloudinary upload failed, falling back to local path")
     else:
@@ -234,8 +233,7 @@ async def analyze_image(
         asyncio.to_thread(detect_objects_from_bytes, content, conf),
     )
 
-    # Categoría y confianza del MISMO resultado top-1; si la etiqueta no
-    # mapea a una categoría existente, ambos quedan en None.
+    # La categoría y la confianza deben proceder de la misma predicción.
     top_prediction = predictions[0] if predictions else None
     categoria_id = (
         resolve_categoria_id_for_label(session, top_prediction["label"]) if top_prediction else None
@@ -269,7 +267,7 @@ def get_image(session: Session, image_id: int) -> Image | None:
 
 
 def normalize_detections(detections: list[dict]) -> list[dict]:
-    """Translate COCO labels, filter low-confidence objects and keep each class once."""
+    """Traduce etiquetas, filtra baja confianza y conserva una detección por clase."""
     best_by_class: dict[str, dict] = {}
     for detection in detections:
         original_label = detection.get("clase")
@@ -307,7 +305,7 @@ def normalize_detections(detections: list[dict]) -> list[dict]:
 
 
 def persist_detections(session: Session, image: Image, detections: list[dict]) -> list[dict]:
-    """Replace the stored detections for one image after a successful YOLO run."""
+    """Actualiza las detecciones guardadas después de ejecutar YOLO."""
     normalized = normalize_detections(detections)
     image.detecciones = normalized
     session.add(image)
@@ -325,7 +323,6 @@ def delete_image(session: Session, image_id: int, usuario_id: int) -> bool:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to delete this image",
         )
-    # Remove file from disk if it exists
     file_path = Path(image.imagen_url)
     if file_path.exists():
         file_path.unlink()

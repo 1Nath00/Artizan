@@ -20,7 +20,7 @@ from app.models.rag import service
 
 
 def analyze_chunking() -> dict[str, Any]:
-    """Analyze current chunking configuration and statistics."""
+    """Analiza la configuración y los tamaños actuales de los fragmentos."""
     
     print("\n" + "=" * 100)
     print("ANÁLISIS DE CHUNKING")
@@ -43,7 +43,6 @@ def analyze_chunking() -> dict[str, Any]:
     print(f"  Índice:")
     print(f"    - Total de chunks: {total_chunks}")
     
-    # Analyze chunks
     chunk_sizes = []
     documents_unique = set()
     chunks_by_doc = {}
@@ -66,7 +65,6 @@ def analyze_chunking() -> dict[str, Any]:
                     chunks_by_doc[filename] = 0
                 chunks_by_doc[filename] += 1
     
-    # Statistics
     if chunk_sizes:
         avg_size = sum(chunk_sizes) / len(chunk_sizes)
         min_size = min(chunk_sizes)
@@ -79,7 +77,6 @@ def analyze_chunking() -> dict[str, Any]:
         print(f"    - Máximo: {max_size} caracteres")
         print(f"    - Mediana: {median_size} caracteres")
         
-        # Size distribution
         ranges = [(0, 100), (100, 300), (300, 600), (600, 900), (900, 1200), (1200, float('inf'))]
         print(f"\n📊 DISTRIBUCIÓN DE TAMAÑOS")
         for min_r, max_r in ranges:
@@ -92,7 +89,6 @@ def analyze_chunking() -> dict[str, Any]:
     print(f"    - Documentos únicos: {len(documents_unique)}")
     print(f"    - Chunks por documento (promedio): {total_chunks / len(documents_unique):.1f}")
     
-    # Top documents
     print(f"\n📄 TOP DOCUMENTOS (por cantidad de chunks)")
     top_docs = sorted(chunks_by_doc.items(), key=lambda x: x[1], reverse=True)[:5]
     for doc, count in top_docs:
@@ -108,7 +104,7 @@ def analyze_chunking() -> dict[str, Any]:
 
 
 def suggest_optimizations() -> None:
-    """Suggest chunking optimizations based on current configuration."""
+    """Muestra sugerencias basadas en la configuración actual."""
     
     print("\n" + "=" * 100)
     print("SUGERENCIAS DE OPTIMIZACIÓN")
@@ -122,7 +118,6 @@ def suggest_optimizations() -> None:
     
     overlap_ratio = current_overlap / current_size
     
-    # Rule of thumb recommendations
     recommendations = []
     
     if overlap_ratio < 0.15:
@@ -147,7 +142,6 @@ def suggest_optimizations() -> None:
             f"Considerar reducir a 900-1000 para mejor relevancia."
         )
     
-    # Test configurations
     print(f"\n🧪 CONFIGURACIONES A PROBAR")
     print(f"\n  Configuración actual (baseline):")
     print(f"    size={current_size}, overlap={current_overlap}")

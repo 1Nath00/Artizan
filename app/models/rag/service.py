@@ -1,10 +1,4 @@
-"""
-RAG over art-history documents (.txt / .json / .jsonl).
-
-Pipeline: read files -> chunk -> embed (sentence-transformers) -> ChromaDB ->
-retrieve top-k -> answer questions with Ollama and image descriptions with Groq.
-Heavy dependencies are loaded lazily.
-"""
+"""Recuperación y generación sobre documentos de historia del arte."""
 
 from __future__ import annotations
 
@@ -21,6 +15,7 @@ from functools import lru_cache
 from typing import Any
 
 from app import config
+from app.models.rag.generation_improvements import SYSTEM_PROMPT
 
 EXTS = (".txt", ".json", ".jsonl")
 COLLECTION_NAME = "arte"
@@ -62,6 +57,7 @@ La respuesta debe permitir comprender:
 - Los DATOS DE LA IMAGEN son la única fuente autorizada para describir observaciones visuales particulares de la obra.
 - El estilo y su confianza son resultados de clasificación, no hechos históricos comprobados.
 - Nunca utilices conocimientos externos para completar información histórica o artística que no esté presente en el CONTEXTO.
+- No uses los datos visuales para completar información histórica ausente.
 
 # USO DE LOS DATOS DE LA IMAGEN
 
@@ -142,14 +138,13 @@ _LEXICAL_STOP_WORDS = frozenset(
 
 
 class RAGError(Exception):
-    """Raised for expected RAG failures (no index, LLM unavailable, ...)."""
+    """Error esperado durante la recuperación o generación RAG."""
 
 
 class InsufficientContextError(RAGError):
-    """Raised when image description cannot be grounded in retrieved documents."""
+    """No hay documentos suficientes para fundamentar la descripción."""
 
 
-# ---------- Document reading ----------
 def _clean(text: str) -> str:
     text = text.replace("\xad", "")
     text = re.sub(r"[ \t]+", " ", text)
@@ -226,7 +221,6 @@ def load_documents(data_dir: str) -> list[dict[str, str]]:
     return _load_documents(data_dir)[0]
 
 
-# ---------- Chunking ----------
 def chunk_text(text: str, size: int, overlap: int) -> list[str]:
     chunks: list[str] = []
     buf = ""
@@ -252,7 +246,6 @@ def chunk_text(text: str, size: int, overlap: int) -> list[str]:
     return [c.strip() for c in chunks if len(c.strip()) > 80]
 
 
-# ---------- Embeddings / vector store ----------
 @lru_cache(maxsize=1)
 def _embedder():
     from sentence_transformers import SentenceTransformer
@@ -323,7 +316,7 @@ def _to_records(documents: list[dict[str, str]]) -> list[dict[str, Any]]:
 
 
 def rebuild_index() -> dict[str, int]:
-    """Rebuild the whole index from RAG_DATA_DIR."""
+    """Reconstruye el índice completo desde RAG_DATA_DIR."""
     if not os.path.isdir(config.RAG_DATA_DIR):
         raise RAGError(f"Data directory '{config.RAG_DATA_DIR}' does not exist.")
     documents, files_skipped = _load_documents(config.RAG_DATA_DIR)
@@ -333,8 +326,7 @@ def rebuild_index() -> dict[str, int]:
     if not records:
         raise RAGError("No indexable chunks were produced from the documents.")
     with _index_lock:
-        # Don't rmtree the DB dir: on Windows chroma keeps the sqlite files locked, so the
-        # old collection survived and create_collection failed with "already exists".
+        # Chroma puede mantener abiertos los archivos SQLite en Windows.
         client = _client()
         try:
             client.delete_collection(COLLECTION_NAME)
@@ -347,7 +339,7 @@ def rebuild_index() -> dict[str, int]:
 
 
 def add_document(filename: str, raw: bytes) -> dict[str, int]:
-    """Add (or replace) a single uploaded document in the index."""
+    """Agrega o reemplaza un documento del índice."""
     text = parse_document(filename, raw)
     records = _to_records([{"filename": filename, "text": text}]) if text else []
     if not records:
@@ -367,7 +359,7 @@ def index_status() -> dict[str, Any]:
     return {"indexed_chunks": count, "ready": count > 0}
 
 
-# ---------- Retrieval + generation ----------
+# Recuperación y generación
 def _lexical_ranks(question: str, texts: list[str]) -> list[int]:
     normalized = unicodedata.normalize("NFD", question.lower())
     query_terms = {
@@ -415,18 +407,7 @@ def retrieve(
     use_deduplication: bool = True,
     dedup_threshold: float = 0.7
 ) -> list[dict[str, Any]]:
-    """
-    Retrieve top-k relevant chunks for a question.
-    
-    Args:
-        question: User's question
-        k: Number of chunks to return (defaults to config.RAG_TOP_K)
-        use_deduplication: Whether to remove duplicate chunks
-        dedup_threshold: Similarity threshold for deduplication (0-1)
-    
-    Returns:
-        List of relevant chunks with metadata
-    """
+    """Recupera los fragmentos más relevantes para una pregunta."""
     k = k or config.RAG_TOP_K
     collection = _get_collection()
     candidate_count = min(collection.count(), max(k * 4, 20))
@@ -440,14 +421,13 @@ def retrieve(
         )
     ]
 
-    # Reciprocal-rank fusion lets exact term matches help without discarding semantic matches.
+    # Combina la recuperación semántica con coincidencias léxicas.
     scores = {index: 1 / (60 + index + 1) for index in range(len(hits))}
     for rank, index in enumerate(_lexical_ranks(question, [hit["text"] for hit in hits]), 1):
         scores[index] += 1 / (60 + rank)
     
     ranked_hits = [hit for index, hit in sorted(enumerate(hits), key=lambda item: -scores[item[0]])[:k]]
     
-    # Apply deduplication if requested
     if use_deduplication:
         from app.models.rag.retrieval_optimizations import deduplicate_hits
         ranked_hits = deduplicate_hits(ranked_hits, similarity_threshold=dedup_threshold)
@@ -456,7 +436,6 @@ def retrieve(
 
 
 def _format_context(hits: list[dict[str, Any]]) -> str:
-    # Group fragments by document for better context
     by_document: dict[str, list[tuple[int, str]]] = {}
     for i, h in enumerate(hits, 1):
         filename = h.get("filename", "desconocido")
@@ -464,7 +443,6 @@ def _format_context(hits: list[dict[str, Any]]) -> str:
             by_document[filename] = []
         by_document[filename].append((i, h.get("text", "")))
     
-    # Build context with document grouping
     context_parts = []
     for filename, fragments in by_document.items():
         doc_header = f"## Documento: {filename}"
@@ -647,16 +625,7 @@ def describe_image(
 
 
 def retrieve_multiple_k(question: str, k_values: list[int] = None) -> dict[str, Any]:
-    """
-    Test retrieval with multiple K values to find optimal configuration.
-    
-    Args:
-        question: User's question
-        k_values: List of K values to test (defaults to [1, 3, 5, 8, 10, 12, 15, 20])
-    
-    Returns:
-        Dictionary with results for each K value
-    """
+    """Recupera resultados con distintos valores de K para compararlos."""
     k_values = k_values or [1, 3, 5, 8, 10, 12, 15, 20]
     results = {}
     
@@ -676,9 +645,7 @@ def retrieve_multiple_k(question: str, k_values: list[int] = None) -> dict[str, 
 
 
 def analyze_retrieval(question: str, k: int = 10) -> dict[str, Any]:
-    """
-    Analyze retrieval quality and statistics.
-    """
+    """Devuelve estadísticas de recuperación para una pregunta."""
     from app.models.rag.retrieval_optimizations import analyze_chunks
     
     hits = retrieve(question, k)

@@ -18,7 +18,6 @@ from app.models.cnn.router import router as cnn_router
 from app.models.nlp.router import router as nlp_router
 from app.models.rag.router import router as rag_router
 
-# Create database tables
 init_db()
 
 
@@ -32,8 +31,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Artizan API",
     description=(
-        "API for Artizan — features user authentication, image management, "
-        "CNN image classification (ResNet-50), and NLP text generation (GPT-2)."
+        "API para autenticación, imágenes, pinturas, búsqueda visual, "
+        "clasificación y consultas de historia del arte."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -61,7 +60,7 @@ app.include_router(rag_router)
 
 @app.get("/", tags=["root"])
 def root():
-    return {"message": "Welcome to Artizan API", "docs": "/docs"}
+    return {"message": "Artizan API", "docs": "/docs"}
 
 
 @app.get("/health", tags=["root"])

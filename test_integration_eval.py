@@ -17,7 +17,6 @@ from app.models.rag.evaluation import (
 print("\nINTEGRACION: EVALUACION DE RETRIEVAL POR PREGUNTA")
 print("="*70)
 
-# Paso 1: Validar filenames
 print("\n[PASO 1] Validar filenames en el ground truth...")
 try:
     missing = verify_filenames()
@@ -32,7 +31,6 @@ except Exception as e:
     print(f"ERROR: {e}")
     sys.exit(1)
 
-# Paso 2: Contar preguntas
 print("\n[PASO 2] Ground Truth por pregunta")
 print("-" * 70)
 total_questions = 0
@@ -46,7 +44,6 @@ for topic, questions in QUESTIONS.items():
 
 print(f"\nTotal: {total_questions} preguntas, {total_gt_docs} GT doc-question pairs")
 
-# Paso 3: Detalles de la correccion
 print("\n[PASO 3] Cambios aplicados")
 print("-" * 70)
 print("1. Ground Truth POR PREGUNTA (no por tema)")

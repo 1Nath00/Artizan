@@ -1,4 +1,4 @@
-"""add images table
+"""Agrega la tabla de imágenes.
 
 Revision ID: 5f0f7ae9f142
 Revises: bf477bb5b30a
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 import sqlmodel
 
 
-# revision identifiers, used by Alembic.
+
 revision: str = "5f0f7ae9f142"
 down_revision: Union[str, Sequence[str], None] = "bf477bb5b30a"
 branch_labels: Union[str, Sequence[str], None] = None
@@ -21,7 +21,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """Aplica la migración."""
     op.create_table(
         "images",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -39,7 +39,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """Revierte la migración."""
     op.drop_index(op.f("ix_images_uploaded_by"), table_name="images")
     op.drop_index(op.f("ix_images_filename"), table_name="images")
     op.drop_table("images")

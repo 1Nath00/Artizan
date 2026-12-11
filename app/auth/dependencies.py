@@ -6,7 +6,6 @@ from app.auth.models import User
 from app.auth.service import decode_token, get_user_by_email
 from app.database import get_session
 
-# HTTPBearer permite pegar el token directamente en el botón "Authorize"
 bearer_scheme = HTTPBearer()
 
 
@@ -20,7 +19,6 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     
-    # Extraer el token de las credenciales
     token = credentials.credentials
     
     token_data = decode_token(token)

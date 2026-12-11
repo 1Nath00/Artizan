@@ -1,4 +1,4 @@
-"""Shared test fixtures."""
+"""Fixtures compartidos por las pruebas."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -38,7 +38,7 @@ def client(db_session):
 
 @pytest.fixture()
 def registered_user(client):
-    """Register a user and return credentials."""
+    """Registra un usuario y devuelve sus credenciales."""
     payload = {"username": "testuser", "email": "test@example.com", "password": "Secret123!"}
     client.post("/auth/register", json=payload)
     return payload
@@ -46,7 +46,7 @@ def registered_user(client):
 
 @pytest.fixture()
 def auth_headers(client, registered_user):
-    """Return Authorization headers for the registered user."""
+    """Devuelve las cabeceras de autenticación del usuario registrado."""
     resp = client.post(
         "/auth/login",
         json={

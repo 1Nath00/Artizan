@@ -1,4 +1,4 @@
-"""Migrate the Artizan dataset to cloud image storage and PostgreSQL safely."""
+"""Migra el dataset de Artizan al almacenamiento en la nube y PostgreSQL."""
 
 import argparse
 from dataclasses import dataclass

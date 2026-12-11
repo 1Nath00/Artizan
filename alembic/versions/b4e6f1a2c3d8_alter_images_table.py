@@ -1,4 +1,4 @@
-"""alter images table: replace binary storage with url-based schema
+"""Sustituye el almacenamiento binario de imágenes por URLs.
 
 Revision ID: b4e6f1a2c3d8
 Revises: a3f5c9b2d1e7
@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
+
 revision: str = "b4e6f1a2c3d8"
 down_revision: Union[str, Sequence[str], None] = "a3f5c9b2d1e7"
 branch_labels: Union[str, Sequence[str], None] = None
@@ -20,17 +20,15 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """Aplica la migración."""
     # La tabla images cambia completamente de estructura (binary→url).
     # Se eliminan todas las filas para poder agregar las FK sin violaciones.
     op.execute("DELETE FROM images")
 
     with op.batch_alter_table("images") as batch_op:
-        # Drop indexes before dropping their columns
         batch_op.drop_index("ix_images_filename")
         batch_op.drop_index("ix_images_uploaded_by")
 
-        # Drop old columns
         batch_op.drop_column("filename")
         batch_op.drop_column("original_name")
         batch_op.drop_column("content_type")
@@ -38,10 +36,8 @@ def upgrade() -> None:
         batch_op.drop_column("uploaded_by")
         batch_op.drop_column("content")
 
-        # Rename created_at -> creado_en
         batch_op.alter_column("created_at", new_column_name="creado_en")
 
-        # Add new columns (server_default handles existing rows)
         batch_op.add_column(
             sa.Column("usuario_id", sa.Integer(), nullable=False, server_default="0")
         )
@@ -66,7 +62,6 @@ def upgrade() -> None:
             )
         )
 
-        # Foreign keys
         batch_op.create_foreign_key(
             "fk_images_usuario_id", "users", ["usuario_id"], ["id"]
         )
@@ -80,7 +75,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """Revierte la migración."""
     with op.batch_alter_table("images") as batch_op:
         batch_op.drop_constraint("fk_images_usuario_id", type_="foreignkey")
         batch_op.drop_constraint("fk_images_categoria_id", type_="foreignkey")
