@@ -1,4 +1,4 @@
-"""Add categoria_id while retaining the legacy painting category text.
+"""Agrega categoria_id y conserva temporalmente la categoría antigua.
 
 Revision ID: d1e2f3a4b5c6
 Revises: c629b20755b2

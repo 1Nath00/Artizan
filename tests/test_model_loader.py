@@ -1,4 +1,4 @@
-"""Tests for local and Railway Bucket Keras model loading."""
+"""Pruebas de carga del modelo Keras desde el entorno local o Railway."""
 
 from pathlib import Path
 from unittest.mock import Mock, patch

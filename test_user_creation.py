@@ -10,7 +10,6 @@ def test_password_validation():
     
     logger.info("=== TEST: Validación de contraseñas ===\n")
     
-    # Test 1: Contraseña válida corta
     logger.info("Test 1: Contraseña válida corta")
     try:
         user = UserCreate(username="testuser", email="test@example.com", password="1234")
@@ -18,7 +17,6 @@ def test_password_validation():
     except ValidationError as e:
         logger.error(f"✗ Error de validación: {e}")
     
-    # Test 2: Contraseña válida larga
     logger.info("\nTest 2: Contraseña válida larga (60 chars)")
     try:
         long_password = "a" * 60
@@ -27,7 +25,6 @@ def test_password_validation():
     except ValidationError as e:
         logger.error(f"✗ Error de validación: {e}")
     
-    # Test 3: Contraseña demasiado corta
     logger.info("\nTest 3: Contraseña demasiado corta")
     try:
         user = UserCreate(username="testuser3", email="test3@example.com", password="123")
@@ -35,17 +32,14 @@ def test_password_validation():
     except ValidationError as e:
         logger.info(f"✓ Validación correcta: {e.errors()[0]['msg']}")
     
-    # Test 4: Contraseña demasiado larga (>72 bytes)
     logger.info("\nTest 4: Contraseña demasiado larga (>72 bytes)")
     try:
-        # Crear una contraseña de más de 72 bytes
         too_long = "a" * 73
         user = UserCreate(username="testuser4", email="test4@example.com", password=too_long)
         logger.error("✗ Debería haber fallado pero pasó")
     except ValidationError as e:
         logger.info(f"✓ Validación correcta: {e.errors()[0]['msg']}")
     
-    # Test 5: Contraseña vacía
     logger.info("\nTest 5: Contraseña vacía")
     try:
         user = UserCreate(username="testuser5", email="test5@example.com", password="")
@@ -62,14 +56,12 @@ def test_hash_generation():
     
     logger.info("=== TEST: Generación de hashes ===\n")
     
-    # Test 1: Hash simple
     logger.info("Test 1: Generación de hash simple")
     password = "test1234"
     try:
         hash_result = get_password_hash(password)
         logger.info(f"✓ Hash generado: {hash_result[:20]}... (longitud: {len(hash_result)})")
         
-        # Verificar que el hash funcione
         if verify_password(password, hash_result):
             logger.info("✓ Verificación de hash correcta")
         else:
@@ -77,7 +69,6 @@ def test_hash_generation():
     except Exception as e:
         logger.error(f"✗ Error: {e}", exc_info=True)
     
-    # Test 2: Hash con contraseña larga
     logger.info("\nTest 2: Hash con contraseña de 70 caracteres")
     long_password = "a" * 70
     try:

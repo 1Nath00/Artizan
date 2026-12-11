@@ -1,4 +1,4 @@
-"""Persist normalized object detections for images.
+"""Guarda detecciones normalizadas de objetos en las imágenes.
 
 Revision ID: b7c8d9e0f1a2
 Revises: f8b2c4d6e1a3

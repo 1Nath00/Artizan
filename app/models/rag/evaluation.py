@@ -1,10 +1,4 @@
-"""
-RAG evaluation metrics (port of the reference notebook).
-
-With ground truth: ROUGE-1/2/L, BLEU, semantic similarity, keyword match.
-Without ground truth: format/citation heuristics, grounding, LLM-as-a-judge, abstention.
-Retrieval: precision/recall/F1@k at document level and robustness across paraphrases.
-"""
+"""Métricas de evaluación para recuperación y generación RAG."""
 
 from __future__ import annotations
 
@@ -53,10 +47,8 @@ QUESTIONS = {
     ],
 }
 
-# Ground truth por PREGUNTA (no por tema).
-# Cada set contiene los filenames que realmente responden esa pregunta.
+# Archivos relevantes para cada pregunta de evaluación.
 RELEVANT_BY_QUESTION: dict[str, set[str]] = {
-    # --- CUBISMO ---
     "¿Qué es el cubismo?": {
         "El cubismo.txt",
         "cubismo-2.txt",
@@ -102,7 +94,6 @@ RELEVANT_BY_QUESTION: dict[str, set[str]] = {
         "apollinaire-picasso-y-el-cubismo-poetico-932844-1.txt",
         "edicao completa - revista educacao continuada - vol 7 n5 mai 2025.txt",
     },
-    # --- BARROCO ---
     "¿Qué es el barroco?": {
         "QUE_ES_EL_BARROCO_1.txt",
         "El_Per├¡odo_Barroco.txt",
@@ -154,7 +145,6 @@ KEYWORDS = {
 OUT_OF_SCOPE = ["¿Cuál es la capital de Japón?", "¿Cómo se programa un bucle for en Python?"]
 
 
-# ---------- Tokenization and overlap metrics ----------
 def _norm(s: Any) -> str:
     s = unicodedata.normalize("NFD", str(s).lower())
     return "".join(c for c in s if unicodedata.category(c) != "Mn")
@@ -223,7 +213,7 @@ def semantic_sim(pred: str, refs: str | list[str]) -> float:
 
 
 def keyword_match(pred: str, keywords: list[str]) -> float | None:
-    """Each keyword may list alternatives with '|' (e.g. 'luz|claroscuro')."""
+    """Admite alternativas separadas por «|» dentro de cada palabra clave."""
     if not keywords:
         return None
     text = _norm(pred)
@@ -235,7 +225,6 @@ def is_abstention(answer: str) -> bool:
     return ABSTAIN in _norm(answer)
 
 
-# ---------- Reference-free metrics ----------
 def heuristics(answer: str, hits: list[dict[str, Any]]) -> dict[str, Any]:
     abst = is_abstention(answer)
     sents = [s for s in re.split(r"(?<=[.!?])\s+", answer.strip()) if s]
@@ -317,9 +306,8 @@ def evaluate_answer(
     return out
 
 
-# ---------- Retrieval evaluation ----------
 def relevant_docs(min_mentions: int | None = None) -> dict[str, set[str]]:
-    """Documents mentioning each topic at least `min_mentions` times."""
+    """Devuelve documentos que mencionan cada tema el mínimo de veces indicado."""
     min_mentions = min_mentions or config.RAG_MIN_MENTIONS
     docs = service.load_documents(config.RAG_DATA_DIR)
     return {
@@ -388,7 +376,7 @@ def eval_retrieval(k: int, relevant: dict[str, set[str]]) -> list[dict[str, Any]
 def evaluate_retrieval(k: int | None = None, sweep: bool = True) -> dict[str, Any]:
     k = k or config.RAG_TOP_K
     
-    # Verificar que los filenames en el GT existen en el corpus
+    # El conjunto de referencia no puede contener archivos ausentes del corpus.
     missing = verify_filenames()
     if not missing["ok"]:
         raise ValueError(f"Filenames no encontrados en el corpus: {missing}")
@@ -415,7 +403,6 @@ def evaluate_retrieval(k: int | None = None, sweep: bool = True) -> dict[str, An
     return result
 
 
-# ---------- Full gold evaluation ----------
 def evaluate_gold(judge: bool = True, k: int | None = None) -> dict[str, Any]:
     rows = []
     for topic, qs in QUESTIONS.items():

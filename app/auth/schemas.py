@@ -6,13 +6,13 @@ from sqlmodel import SQLModel
 
 
 class UserBase(SQLModel):
-    """Campos base compartidos entre User schemas."""
+    """Campos base compartidos por los esquemas de usuario."""
     username: str
     email: EmailStr
 
 
 class UserCreate(UserBase):
-    """Schema para crear un usuario."""
+    """Datos para crear un usuario."""
     password: str
     
     @field_validator('password')
@@ -36,7 +36,7 @@ class UserCreate(UserBase):
 
 
 class UserResponse(UserBase):
-    """Schema para respuestas de usuario."""
+    """Datos de un usuario expuestos al cliente."""
     id: int
     is_active: bool
     created_at: datetime
@@ -45,17 +45,17 @@ class UserResponse(UserBase):
 
 
 class LoginRequest(SQLModel):
-    """Schema para la petición de login - solo email y password."""
+    """Credenciales de inicio de sesión."""
     email: EmailStr
     password: str
 
 
 class Token(SQLModel):
-    """Schema para el token de acceso."""
+    """Respuesta con el token de acceso."""
     access_token: str
     token_type: str
 
 
 class TokenData(SQLModel):
-    """Schema para los datos del token."""
+    """Datos contenidos en el token."""
     email: Optional[str] = None

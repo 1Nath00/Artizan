@@ -21,7 +21,6 @@ from app.models.rag import evaluation, service
 from app.models.rag.comprehensive_evaluation import comprehensive_evaluation, evaluation_report
 
 
-# Test questions (same as evaluation.py)
 TEST_QUESTIONS = {
     "cubismo": [
         "¿Qué es el cubismo?",
@@ -41,7 +40,7 @@ TEST_QUESTIONS = {
 
 
 def run_comprehensive_diagnostics():
-    """Run comprehensive evaluation of the improved RAG system."""
+    """Ejecuta la evaluación integral del sistema RAG."""
     
     print("\n" + "=" * 100)
     print("DIAGNÓSTICO INTEGRAL DEL SISTEMA RAG MEJORADO")
@@ -54,7 +53,6 @@ def run_comprehensive_diagnostics():
     print(f"  - Top-K (default): {config.RAG_TOP_K}")
     print()
     
-    # Collect all evaluation results
     all_evaluations = []
     
     for topic, questions in TEST_QUESTIONS.items():
@@ -67,7 +65,6 @@ def run_comprehensive_diagnostics():
             print("-" * 100)
             
             try:
-                # Run comprehensive evaluation
                 result = comprehensive_evaluation(question, k=10)
                 all_evaluations.append({
                     "topic": topic,
@@ -76,7 +73,6 @@ def run_comprehensive_diagnostics():
                     **result
                 })
                 
-                # Print quick summary
                 if "error" not in result.get("generation", {}):
                     retrieval = result["retrieval"]
                     generation = result["generation"]
@@ -115,10 +111,8 @@ def run_comprehensive_diagnostics():
                     "error": str(exc)
                 })
     
-    # Print comprehensive report
     evaluation_report(all_evaluations)
     
-    # Save results to JSON
     results_file = Path("diagnostico_mejorado.jsonl")
     with results_file.open("w", encoding="utf-8") as f:
         for eval_result in all_evaluations:
@@ -126,14 +120,13 @@ def run_comprehensive_diagnostics():
     
     print(f"\n✓ Resultados guardados en: {results_file}")
     
-    # Generate comparison CSV
     generate_comparison_csv(all_evaluations)
     
     return all_evaluations
 
 
 def generate_comparison_csv(evaluations: list[dict[str, Any]]) -> None:
-    """Generate a CSV with before/after comparison."""
+    """Genera un CSV con métricas comparables entre ejecuciones."""
     
     output_file = Path("diagnostico_comparacion.csv")
     
@@ -147,22 +140,18 @@ def generate_comparison_csv(evaluations: list[dict[str, Any]]) -> None:
             "question": eval_result.get("question", ""),
             "k": eval_result.get("k", ""),
             
-            # Retrieval
             "retrieval_hits": eval_result["retrieval"].get("hits_count", ""),
             "retrieval_docs": eval_result["retrieval"].get("unique_documents", ""),
             "retrieval_dup_rate": f"{eval_result['retrieval'].get('duplicate_rate', 0):.1f}%",
             
-            # Generation
             "gen_word_count": eval_result["generation"].get("word_count", ""),
             "gen_sentence_count": eval_result["generation"].get("sentence_count", ""),
             
-            # Citations
             "cites_total": eval_result["citations"].get("total_citations", ""),
             "cites_unique": eval_result["citations"].get("unique_citations", ""),
             "cites_coverage": f"{eval_result['integrated'].get('chunk_coverage', 0):.1f}%",
             "cites_invalid": eval_result["citations"].get("invalid_citations", ""),
             
-            # Latency
             "latency_retrieval_ms": eval_result["latency"].get("retrieval_ms", ""),
             "latency_generation_ms": eval_result["latency"].get("generation_ms", ""),
             "latency_total_ms": eval_result["latency"].get("total_ms", ""),
@@ -179,29 +168,27 @@ def generate_comparison_csv(evaluations: list[dict[str, Any]]) -> None:
 
 
 def compare_with_baseline():
-    """Compare current results with baseline (diagnostico_antes.csv)."""
+    """Compara los resultados actuales con diagnostico_antes.csv."""
     
     baseline_file = Path("diagnostico_antes.csv")
     
     if not baseline_file.exists():
-        print("⚠️  No baseline file found. Skipping comparison.")
+        print("⚠️  No se encontró la línea base. Se omite la comparación.")
         return
     
     print("\n" + "=" * 100)
     print("COMPARACIÓN CON LÍNEA BASE")
     print("=" * 100)
     
-    # Load baseline
     baseline_rows = {}
     with baseline_file.open(encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
             baseline_rows[row.get("id", "")] = row
     
-    # Read improved results
     improved_file = Path("diagnostico_comparacion.csv")
     if not improved_file.exists():
-        print("⚠️  Improved results file not found.")
+        print("⚠️  No se encontró el archivo de resultados mejorados.")
         return
     
     improved_rows = {}
@@ -215,7 +202,6 @@ def compare_with_baseline():
     print("|---|---|---|---|---|---|---|---|")
     
     for question, improved in improved_rows.items():
-        # Find matching baseline
         baseline = None
         for b_row in baseline_rows.values():
             if question in b_row.get("pregunta", ""):
@@ -223,11 +209,10 @@ def compare_with_baseline():
                 break
         
         if baseline:
-            # Extract metrics
             hits_before = baseline.get("chunks_top10", "?")
             hits_after = improved.get("retrieval_hits", "?")
             
-            words_before = "?"  # Not in baseline
+            words_before = "?"
             words_after = improved.get("gen_word_count", "?")
             
             latency_before = baseline.get("latencia_ms", "?")

@@ -1,4 +1,4 @@
-"""Import the three pending dataset styles without changing existing paintings."""
+"""Importa los estilos pendientes del dataset sin alterar pinturas existentes."""
 
 import argparse
 from collections import Counter
@@ -61,7 +61,7 @@ class ImportResult:
 
 
 def parse_filename(filename: str) -> PaintingMetadata:
-    """Accept the actual autor_titulo[-year] dataset and unambiguous title-author-year."""
+    """Acepta los formatos de nombre del dataset cuando no son ambiguos."""
     base = Path(filename).stem
     if "_" in base:
         autor_raw, painting_raw = base.split("_", 1)
@@ -83,7 +83,7 @@ def parse_filename(filename: str) -> PaintingMetadata:
 
 
 def upload_image(filepath: Path, categoria: str) -> UploadedImage:
-    """Use a stable ID for retries; mark newly created assets for compensation."""
+    """Usa un identificador estable y registra los recursos nuevos."""
     stem = filepath.stem
     autor_raw = stem.split("_")[0] if "_" in stem else stem
     public_id = f"artizan/pinturas/{categoria}/{autor_raw}/{stem}"
@@ -98,7 +98,7 @@ def upload_image(filepath: Path, categoria: str) -> UploadedImage:
     )
     if result.get("public_id") != public_id:
         raise RuntimeError(f"Cloudinary devolvio otro public_id para {filepath.name}")
-    # An existing asset must never be deleted when a later database write fails.
+    # Un recurso existente no debe borrarse si falla la escritura posterior.
     custom_context = (result.get("context") or {}).get("custom") or {}
     return UploadedImage(
         url=result["secure_url"],
@@ -108,7 +108,7 @@ def upload_image(filepath: Path, categoria: str) -> UploadedImage:
 
 
 def verify_image(url: str, filepath: Path) -> None:
-    """Check URL access and byte-for-byte correspondence with the dataset file."""
+    """Comprueba el acceso a la URL y la coincidencia exacta con el archivo local."""
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.netloc:
         raise ValueError("La URL de la imagen debe ser HTTPS y absoluta.")
@@ -239,7 +239,7 @@ def run_import(
                 result.errors += 1
                 print(f"  ERROR {folder_name}/{filepath.name}: {exc}")
                 if uploaded is not None and not committed:
-                    # A lost commit response may still mean the row was persisted.
+                    # Una respuesta de confirmación perdida puede ocultar una escritura exitosa.
                     try:
                         persisted = session.exec(
                             select(Pintura).where(Pintura.url_imagen == uploaded.url)

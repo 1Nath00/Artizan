@@ -1,1 +1,1 @@
-"""Utilities for migrating the Artizan painting dataset to cloud image storage."""
+"""Utilidades para migrar las pinturas de Artizan a almacenamiento en la nube."""

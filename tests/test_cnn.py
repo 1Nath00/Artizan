@@ -1,4 +1,4 @@
-"""Tests for the CNN classification endpoint."""
+"""Pruebas del endpoint de clasificación CNN."""
 
 import io
 from unittest.mock import patch

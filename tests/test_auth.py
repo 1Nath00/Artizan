@@ -1,4 +1,4 @@
-"""Tests for the auth module."""
+"""Pruebas del módulo de autenticación."""
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

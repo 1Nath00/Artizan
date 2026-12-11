@@ -1,4 +1,4 @@
-"""Provider-neutral contract for uploading images to cloud object storage."""
+"""Contrato común para subir imágenes a almacenamiento en la nube."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -6,19 +6,19 @@ from typing import Protocol
 
 
 class StorageError(RuntimeError):
-    """The provider could not persist the image."""
+    """El proveedor no pudo guardar la imagen."""
 
 
 class StorageConflictError(StorageError):
-    """The requested object key already exists."""
+    """La clave solicitada ya existe."""
 
 
 class StorageLimitError(StorageError):
-    """The provider rejected the request because a quota or limit was reached."""
+    """El proveedor rechazó la petición por alcanzar un límite."""
 
 
 class StorageAuthenticationError(StorageError):
-    """The provider rejected or could not use the configured credentials."""
+    """El proveedor rechazó las credenciales configuradas."""
 
 
 @dataclass(frozen=True)

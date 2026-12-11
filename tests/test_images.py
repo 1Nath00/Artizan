@@ -1,4 +1,4 @@
-"""Tests for the images module."""
+"""Pruebas del módulo de imágenes."""
 
 import io
 from datetime import datetime, timedelta, timezone

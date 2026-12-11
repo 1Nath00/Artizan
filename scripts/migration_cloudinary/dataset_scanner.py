@@ -79,7 +79,7 @@ def resolve_category(value: str) -> CategoryDefinition:
 
 
 def parse_filename(filename: str) -> PaintingMetadata:
-    """Parse autor_nombre-painting[-año] into display-ready metadata."""
+    """Convierte un nombre autor_título[-año] en metadatos."""
     path = Path(filename)
     if path.suffix.lower() not in IMAGE_EXTENSIONS:
         raise ValueError(f"Extensión de imagen no permitida: {filename}")

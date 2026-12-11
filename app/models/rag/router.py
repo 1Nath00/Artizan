@@ -13,8 +13,8 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
 class AskRequest(BaseModel):
-    question: str = Field(..., min_length=1, max_length=500, description="Question about art history")
-    top_k: int | None = Field(None, ge=1, le=20, description="Number of fragments to retrieve")
+    question: str = Field(..., min_length=1, max_length=500, description="Pregunta sobre historia del arte")
+    top_k: int | None = Field(None, ge=1, le=20, description="Cantidad de fragmentos que se recuperarán")
 
 
 class Source(BaseModel):
@@ -55,7 +55,7 @@ def _handle(exc: Exception, message: str) -> HTTPException:
 
 @router.post("/ask", response_model=AskResponse)
 async def ask(body: AskRequest, current_user: User = Depends(get_current_active_user)):
-    """Answer a question using only the indexed documents, citing sources."""
+    """Responde usando únicamente los documentos indexados y cita sus fuentes."""
     try:
         return await run_in_threadpool(service.ask, body.question, body.top_k)
     except Exception as exc:
@@ -64,7 +64,7 @@ async def ask(body: AskRequest, current_user: User = Depends(get_current_active_
 
 @router.post("/evaluate/answer")
 async def evaluate_one(body: AskRequest, current_user: User = Depends(get_current_active_user)):
-    """Ask a question and score the answer without ground truth (format, grounding, LLM judge)."""
+    """Evalúa una respuesta sin un resultado de referencia fijo."""
     from app.models.rag import evaluation
 
     def run():
@@ -79,7 +79,7 @@ async def evaluate_one(body: AskRequest, current_user: User = Depends(get_curren
 
 @router.get("/evaluate/retrieval")
 async def evaluate_retrieval(k: int | None = None, current_user: User = Depends(get_current_active_user)):
-    """Precision/recall/F1@k, k sweep and paraphrase robustness of the retriever."""
+    """Mide precisión, cobertura, F1 y robustez del recuperador."""
     from app.models.rag import evaluation
 
     try:
@@ -89,7 +89,7 @@ async def evaluate_retrieval(k: int | None = None, current_user: User = Depends(
 
 @router.get("/evaluate/gold")
 async def evaluate_gold(judge: bool = True, current_user: User = Depends(get_current_active_user)):
-    """Run the gold question set: ROUGE, BLEU, semantic similarity, keywords, judge, abstention."""
+    """Ejecuta el conjunto de evaluación con preguntas de referencia."""
     from app.models.rag import evaluation
 
     try:
@@ -100,13 +100,13 @@ async def evaluate_gold(judge: bool = True, current_user: User = Depends(get_cur
 
 @router.get("/status", response_model=StatusResponse)
 async def rag_status(current_user: User = Depends(get_current_active_user)):
-    """Report whether the vector index has content."""
+    """Indica si el índice vectorial contiene datos."""
     return await run_in_threadpool(service.index_status)
 
 
 @router.post("/index", response_model=ReindexResponse)
 async def reindex(current_user: User = Depends(get_current_active_user)):
-    """Rebuild the index from every .txt/.json/.jsonl file in the RAG data directory."""
+    """Reconstruye el índice con los documentos disponibles."""
     try:
         return await run_in_threadpool(service.rebuild_index)
     except Exception as exc:
@@ -115,10 +115,10 @@ async def reindex(current_user: User = Depends(get_current_active_user)):
 
 @router.post("/documents", response_model=IndexResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
-    file: UploadFile = File(..., description=".txt, .json or .jsonl file"),
+    file: UploadFile = File(..., description="Archivo .txt, .json o .jsonl"),
     current_user: User = Depends(get_current_active_user),
 ):
-    """Add (or replace) one document in the index."""
+    """Agrega o reemplaza un documento del índice."""
     filename = (file.filename or "").replace("\\", "/").split("/")[-1]
     if not filename.lower().endswith(service.EXTS):
         raise HTTPException(

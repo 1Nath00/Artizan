@@ -26,7 +26,6 @@ def validate_index():
     errors = []
     warnings = []
     
-    # 1. Verificar que el índice existe
     print("1. Verificando existencia del índice...")
     try:
         status = service.index_status()
@@ -46,11 +45,10 @@ def validate_index():
     
     print()
     
-    # 2. Verificar cobertura de documentos
     print("2. Verificando cobertura de documentos...")
     
     try:
-        # Documentos en disk
+
         data_dir = config.RAG_DATA_DIR
         disk_files = set()
         for f in os.listdir(data_dir):
@@ -59,7 +57,7 @@ def validate_index():
         
         print(f"   Archivos en disk: {len(disk_files)}")
         
-        # Documentos en índice
+
         import chromadb
         client = chromadb.PersistentClient(path=config.RAG_DB_DIR)
         collection = client.get_collection("arte")
@@ -69,13 +67,13 @@ def validate_index():
         if results and results['metadatas']:
             for meta in results['metadatas']:
                 if 'filename' in meta:
-                    # Extraer nombre del archivo del path relativo
+
                     fn = Path(meta['filename']).name
                     indexed_files.add(fn)
         
         print(f"   Archivos en índice: {len(indexed_files)}")
         
-        # Verificar cobertura
+
         missing = disk_files - indexed_files
         extra = indexed_files - disk_files
         
@@ -101,7 +99,6 @@ def validate_index():
     
     print()
     
-    # 3. Verificar recuperación de cubismo y barroco
     print("3. Verificando recuperación de temas...")
     
     try:
@@ -127,7 +124,6 @@ def validate_index():
     
     print()
     
-    # 4. Resumen
     print("=" * 80)
     print("RESUMEN")
     print("=" * 80)

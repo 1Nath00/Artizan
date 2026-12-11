@@ -1,4 +1,4 @@
-"""Tests for the NLP text generation endpoint."""
+"""Pruebas del endpoint de generación de texto NLP."""
 
 from unittest.mock import patch
 

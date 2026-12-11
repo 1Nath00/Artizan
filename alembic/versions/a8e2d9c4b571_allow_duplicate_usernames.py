@@ -1,4 +1,4 @@
-"""Allow users to share a username.
+"""Permite que varios usuarios compartan un nombre de usuario.
 
 Revision ID: a8e2d9c4b571
 Revises: 9a1b2c3d4e5f

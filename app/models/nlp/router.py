@@ -32,9 +32,7 @@ def generate(
     body: TextGenerationRequest,
     current_user: User = Depends(get_current_active_user),
 ):
-    """
-    Generate text based on a prompt using a pre-trained GPT-2 language model.
-    """
+    """Genera texto con GPT-2 a partir de la solicitud recibida."""
     try:
         outputs = generate_text(
             prompt=body.prompt,

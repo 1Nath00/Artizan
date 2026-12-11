@@ -12,7 +12,6 @@ MAX_IMAGE_SIZE_MB: int = int(os.getenv("MAX_IMAGE_SIZE_MB", "10"))
 ALLOWED_EXTENSIONS: set = {"jpg", "jpeg", "png", "gif", "webp"}
 ALLOWED_ORIGINS: list = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 
-# RAG (art knowledge base)
 RAG_DATA_DIR: str = os.getenv("RAG_DATA_DIR", "rag_data")
 RAG_DB_DIR: str = os.getenv("CHROMA_PATH", "rag_db")
 RAG_EMBEDDING_MODEL: str = os.getenv("RAG_EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2")
@@ -26,12 +25,10 @@ RAG_JUDGE_MODEL: str = os.getenv("RAG_JUDGE_MODEL", "llama3.2")
 RAG_MIN_MENTIONS: int = int(os.getenv("RAG_MIN_MENTIONS", "20"))
 OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
-# Cloudinary
 CLOUDINARY_CLOUD_NAME: str = os.getenv("CLOUDINARY_CLOUD_NAME", "")
 CLOUDINARY_API_KEY: str = os.getenv("CLOUDINARY_API_KEY", "")
 CLOUDINARY_API_SECRET: str = os.getenv("CLOUDINARY_API_SECRET", "")
 
-# GROQ API Key
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 
 GROQ_IMAGE_DESCRIPTION_MODEL: str = os.getenv(
@@ -39,8 +36,6 @@ GROQ_IMAGE_DESCRIPTION_MODEL: str = os.getenv(
     "qwen/qwen3.8-27b",
 )
 
-# Búsqueda de pinturas por similitud visual.
-# TODO: sustituir [] por los categoria_id reales de Barroco y Cubismo.
 CATEGORIA_IDS_INDEXAR: list[int] = [
     int(value)
     for value in os.getenv("CATEGORIA_IDS_INDEXAR", "").split(",")
@@ -67,7 +62,6 @@ TORCH_NUM_THREADS: int | None = (
 UMBRAL_ENCONTRADA: float = float(os.getenv("UMBRAL_ENCONTRADA", "0.80"))
 UMBRAL_DUDOSA: float = float(os.getenv("UMBRAL_DUDOSA", "0.60"))
 
-# Nombres de columnas físicos: modificar únicamente aquí si el esquema difiere.
 PINTURAS_TABLA: str = "pinturas"
 PINTURA_ID_COLUMNA: str = "id"
 PINTURA_URL_COLUMNA: str = "url_imagen"
