@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+from app import config
 from app.models.rag import service
 
 
@@ -42,3 +45,55 @@ def test_retrieve_keeps_semantic_order_when_no_query_terms_match(monkeypatch):
     results = service.retrieve("¿Dónde y cuándo?", k=2)
 
     assert [result["filename"] for result in results] == ["semantic", "related"]
+
+
+def test_generate_llm_text_uses_ollama_locally(monkeypatch):
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, host):
+            captured["host"] = host
+
+        def chat(self, **kwargs):
+            captured.update(kwargs)
+            return {"message": {"content": "respuesta local"}}
+
+    monkeypatch.setattr(config, "RAG_LLM_PROVIDER", "ollama")
+    monkeypatch.setattr("ollama.Client", FakeClient)
+
+    answer = service.generate_llm_text([{"role": "user", "content": "pregunta"}])
+
+    assert answer == "respuesta local"
+    assert captured["host"] == config.OLLAMA_HOST
+    assert captured["model"] == config.RAG_LLM_MODEL
+
+
+def test_generate_llm_text_uses_groq_on_server(monkeypatch):
+    captured = {}
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(content="respuesta del servidor")
+                    )
+                ]
+            )
+
+    class FakeGroq:
+        def __init__(self, api_key):
+            captured["api_key"] = api_key
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(config, "RAG_LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(config, "RAG_GROQ_MODEL", "test-model")
+    monkeypatch.setattr("groq.Groq", FakeGroq)
+
+    answer = service.generate_llm_text([{"role": "user", "content": "pregunta"}])
+
+    assert answer == "respuesta del servidor"
+    assert captured["api_key"] == "test-key"
+    assert captured["model"] == "test-model"

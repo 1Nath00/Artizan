@@ -250,15 +250,15 @@ def llm_judge(question: str, answer: str, hits: list[dict[str, Any]], ref: str |
     if ref:
         user += f"\n\nREFERENCIA (opcional, solo orientativa):\n{ref}"
     try:
-        import ollama
-
-        r = ollama.Client(host=config.OLLAMA_HOST).chat(
-            model=config.RAG_JUDGE_MODEL,
-            format="json",
-            messages=[{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": user}],
-            options={"temperature": 0, "num_ctx": config.RAG_NUM_CTX},
+        content = service.generate_llm_text(
+            [
+                {"role": "system", "content": JUDGE_SYSTEM},
+                {"role": "user", "content": user},
+            ],
+            json_response=True,
+            judge=True,
         )
-        d = json.loads(r["message"]["content"])
+        d = json.loads(content)
         sc = {k: max(1, min(5, int(d.get(k, 0) or 0))) for k in ("fidelidad", "completitud", "relevancia", "tono")}
         return {
             **{f"juez_{k}": v for k, v in sc.items()},

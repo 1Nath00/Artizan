@@ -505,31 +505,66 @@ visuales, sin atribuirles significados o relaciones que no aparezcan en el CONTE
     ]
 
 
-def _generate_answer(messages: list[dict[str, str]]) -> tuple[str, float]:
-    try:
+def generate_llm_text(
+    messages: list[dict[str, str]],
+    *,
+    json_response: bool = False,
+    judge: bool = False,
+) -> str:
+    if config.RAG_LLM_PROVIDER == "ollama":
         import ollama
 
-        t_llm = time.time()
-        response = ollama.Client(host=config.OLLAMA_HOST).chat(
-            model=config.RAG_LLM_MODEL,
-            messages=messages,
-            options={"temperature": config.RAG_TEMPERATURE, "num_ctx": config.RAG_NUM_CTX},
-        )
-    except Exception as exc:
-        raise RAGError(
-            f"Could not reach Ollama at {config.OLLAMA_HOST} with model "
-            f"'{config.RAG_LLM_MODEL}'. Make sure `ollama serve` is running and "
-            f"the model is pulled. Cause: {type(exc).__name__}: {exc}"
-        ) from exc
+        model = config.RAG_JUDGE_MODEL if judge else config.RAG_LLM_MODEL
+        request: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "options": {
+                "temperature": 0 if judge else config.RAG_TEMPERATURE,
+                "num_ctx": config.RAG_NUM_CTX,
+            },
+        }
+        if json_response:
+            request["format"] = "json"
+        try:
+            response = ollama.Client(host=config.OLLAMA_HOST).chat(**request)
+            answer = response["message"]["content"]
+        except Exception as exc:
+            raise RAGError(
+                f"No se pudo usar Ollama en {config.OLLAMA_HOST} con el modelo "
+                f"'{model}': {type(exc).__name__}: {exc}"
+            ) from exc
+    else:
+        if not config.GROQ_API_KEY:
+            raise RAGError("GROQ_API_KEY no está configurada para el proveedor Groq.")
+        from groq import Groq
 
-    latency = time.time() - t_llm
-    try:
-        answer = response["message"]["content"].strip()
-    except (KeyError, TypeError, AttributeError) as exc:
-        raise RAGError("Ollama returned an invalid response.") from exc
-    if not answer:
-        raise RAGError("Ollama returned an empty response.")
-    return answer, latency
+        request = {
+            "model": config.RAG_GROQ_MODEL,
+            "messages": messages,
+            "temperature": 0 if judge else config.RAG_TEMPERATURE,
+        }
+        if json_response:
+            request["response_format"] = {"type": "json_object"}
+        try:
+            response = Groq(api_key=config.GROQ_API_KEY).chat.completions.create(**request)
+            answer = response.choices[0].message.content
+        except Exception as exc:
+            raise RAGError(
+                f"No se pudo usar Groq con el modelo '{config.RAG_GROQ_MODEL}': "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
+
+    if not isinstance(answer, str) or not answer.strip():
+        raise RAGError(
+            f"{config.RAG_LLM_PROVIDER.capitalize()} devolvió una respuesta vacía o inválida."
+        )
+    return answer.strip()
+
+
+def _generate_answer(messages: list[dict[str, str]]) -> tuple[str, float]:
+    started_at = time.time()
+    answer = generate_llm_text(messages)
+    return answer, time.time() - started_at
 
 
 def _generate_image_description_answer(messages: list[dict[str, str]]) -> tuple[str, float]:

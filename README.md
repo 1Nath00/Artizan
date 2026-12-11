@@ -81,7 +81,9 @@ CLOUDINARY_API_SECRET=
 RAG_DATA_DIR=rag_data
 CHROMA_PATH=rag_db
 RAG_EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+RAG_LLM_PROVIDER=ollama
 RAG_LLM_MODEL=llama3.2
+RAG_GROQ_MODEL=llama-3.3-70b-versatile
 RAG_CHUNK_SIZE=1000
 RAG_CHUNK_OVERLAP=200
 RAG_TOP_K=10
@@ -97,7 +99,9 @@ OLLAMA_HOST=http://localhost:11434
 | `RAG_DATA_DIR` | Directorio con documentos `.txt`, `.json` y `.jsonl`. |
 | `CHROMA_PATH` | ChromaDB compartido por el índice textual y visual. |
 | `RAG_EMBEDDING_MODEL` | Modelo Sentence Transformers para embeddings. |
-| `RAG_LLM_MODEL` | Modelo de Ollama que genera respuestas. |
+| `RAG_LLM_PROVIDER` | Proveedor de generación y juez: `ollama` o `groq`. |
+| `RAG_LLM_MODEL` | Modelo de generación y `ask` cuando se usa Ollama. |
+| `RAG_GROQ_MODEL` | Modelo usado por generación y juez cuando se usa Groq. |
 | `RAG_CHUNK_SIZE` | Tamaño objetivo de cada fragmento. |
 | `RAG_CHUNK_OVERLAP` | Solapamiento entre fragmentos. |
 | `RAG_TOP_K` | Cantidad predeterminada de fragmentos recuperados. |
@@ -107,6 +111,12 @@ OLLAMA_HOST=http://localhost:11434
 | `RAG_MIN_MENTIONS` | Menciones mínimas usadas para identificar documentos relevantes. |
 | `OLLAMA_HOST` | URL del servidor Ollama. |
 
+En desarrollo local, utiliza `RAG_LLM_PROVIDER=ollama`. En el servidor, configura
+`RAG_LLM_PROVIDER=groq` y `GROQ_API_KEY`. La evaluación `/evaluate/gold` usa el
+proveedor seleccionado tanto para generar las respuestas como para el juez.
+La evaluación `/evaluate/retrieval` solo consulta embeddings y ChromaDB, por lo
+que no necesita Ollama ni Groq.
+
 ### Descripciones de imágenes
 
 ```env
@@ -114,8 +124,8 @@ GROQ_API_KEY=
 GROQ_IMAGE_DESCRIPTION_MODEL=qwen/qwen3.8-27b
 ```
 
-Si `GROQ_API_KEY` no existe, los endpoints que solicitan una descripción RAG
-con Groq no pueden generarla.
+Si `GROQ_API_KEY` no existe, no pueden ejecutarse las descripciones con Groq ni
+las operaciones RAG configuradas con `RAG_LLM_PROVIDER=groq`.
 
 ### Búsqueda visual
 
